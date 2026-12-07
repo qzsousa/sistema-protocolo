@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#0b2550" />
+<title>Assinatura · Protocolo</title>
+<link rel="icon" href="./favicon.ico" sizes="any" />
+<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img class="mark" src="./icon.svg" alt="" />
+      <div>
+        <h1>Assinatura de protocolo</h1>
+        <p id="timer">Confira os dados e assine abaixo</p>
+      </div>
+    </header>
+
+    <section class="card" id="card-dados">
+      <h2>Dados do atendimento</h2>
+      <dl id="dados" class="dados"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></dl>
+    </section>
+
+    <section class="card" id="card-sig">
+      <div class="sig-head">
+        <h2>Assine aqui</h2>
+        <button id="limpar" class="btn-text" type="button">Limpar</button>
+      </div>
+      <div class="sig-wrap">
+        <canvas id="sig"></canvas>
+        <span class="sig-hint" id="hint">Use o dedo para assinar</span>
+        <div class="sig-line"></div>
+      </div>
+      <button id="enviar" class="btn primary" type="button" disabled>Enviar assinatura</button>
+      <div id="msg" class="msg" role="status"></div>
+    </section>
+
+    <section class="card done" id="card-ok" hidden>
+      <div class="ok-ico"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div>
+      <h2>Assinatura enviada</h2>
+      <p>Obrigado! Pode devolver o aparelho.</p>
+    </section>
+  </div>
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>
