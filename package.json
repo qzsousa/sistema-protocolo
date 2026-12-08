@@ -1,6 +1,6 @@
 {
   "name": "sistema-protocolo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sistema de protocolo offline-first com assinatura via celular",
   "main": "dist/main/index.js",
   "scripts": {
