@@ -4,7 +4,8 @@ import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
-import { q, type Atendimento } from "./db";
+import { q, concluirAtendimento, type Atendimento } from "./db";
+import { nuvem } from "./nuvem";
 
 type Session = { atendimentoId: string; token: string; expiresAt: number };
 
@@ -54,11 +55,15 @@ export function createLocalServer(port: number, mobileDir: string): Promise<{ po
       if (typeof dataUrl !== "string" || !dataUrl.startsWith(PNG_PREFIX)) {
         return res.status(400).json({ error: "Assinatura ausente ou em formato inválido" });
       }
+      const row = q().porId.get(s.atendimentoId) as Atendimento | undefined;
+      if (!row) return res.status(404).json({ error: "Atendimento não encontrado" });
+      if (row.status === "concluido") return res.status(409).json({ error: "Este atendimento já foi assinado" });
       const dir = path.join(process.env.USER_DATA!, "assinaturas");
       fs.mkdirSync(dir, { recursive: true });
-      const filePath = path.join(dir, `${s.atendimentoId}.png`);
+      const filePath = path.join(dir, `${s.atendimentoId}-${Date.now()}.png`);
       fs.writeFileSync(filePath, Buffer.from(dataUrl.slice(PNG_PREFIX.length), "base64"));
-      q().concluir.run(filePath, s.atendimentoId);
+      concluirAtendimento(s.atendimentoId, filePath, "celular");
+      nuvem.cutucar();
       // Token de uso único: invalida todas as sessões deste atendimento.
       for (const [t, x] of sessions) if (x.atendimentoId === s.atendimentoId) sessions.delete(t);
       ioInstance?.emit("assinatura:concluida", { atendimentoId: s.atendimentoId });

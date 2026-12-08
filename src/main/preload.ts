@@ -12,5 +12,14 @@ contextBridge.exposeInMainWorld("api", {
   obterImagem: (id: string) => ipcRenderer.invoke("atendimento:imagem", id),
   novaSessao: (id: string) => ipcRenderer.invoke("atendimento:novaSessao", id),
   getPort: () => ipcRenderer.invoke("app:port"),
-  getIps: () => ipcRenderer.invoke("app:ips")
+  getIps: () => ipcRenderer.invoke("app:ips"),
+  nuvemStatus: () => ipcRenderer.invoke("nuvem:status"),
+  nuvemConfigurar: (apiUrl: string, token: string) => ipcRenderer.invoke("nuvem:configurar", apiUrl, token),
+  nuvemDesconectar: () => ipcRenderer.invoke("nuvem:desconectar"),
+  nuvemSincronizar: () => ipcRenderer.invoke("nuvem:sincronizar"),
+  onNuvem: (cb: (e: unknown) => void) => {
+    const fn = (_: unknown, e: unknown) => cb(e);
+    ipcRenderer.on("nuvem:estado", fn);
+    return () => { ipcRenderer.removeListener("nuvem:estado", fn); };
+  }
 });

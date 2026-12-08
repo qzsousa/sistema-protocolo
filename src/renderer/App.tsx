@@ -4,6 +4,7 @@ import { validarCpf, mascaraCpf, mascaraTelefone } from "./cpf";
 import { SETORES, normalizarSetor, MOTIVO_MAX } from "../shared/setores";
 import { api, mensagemErro, type Atendimento, type IpInfo, type Sessao } from "./api";
 import { QrPanel, SetorPicker, Toasts, useToasts, Icon, Kbd, Num, Modal, Confirmar } from "./components";
+import { useNuvem, NuvemBotao, NuvemModal } from "./Nuvem";
 import { Painel } from "./Painel";
 import { useAtalhos, usePersistente, useRelogio } from "./hooks";
 import "./styles.css";
@@ -81,6 +82,8 @@ export default function App() {
   const [anexo, setAnexo] = useState<{ id: string; path: string; dataUrl: string | null } | null>(null);
   const [excluir, setExcluir] = useState<Atendimento | null>(null);
   const [ajuda, setAjuda] = useState(false);
+  const [nuvem, setNuvem] = useNuvem();
+  const [nuvemAberta, setNuvemAberta] = useState(false);
 
   const [confirmando, setConfirmando] = useState(false);
   const [editando, setEditando] = useState(false);
@@ -427,7 +430,7 @@ export default function App() {
   }, [lista, agora]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- atalhos ----------
-  const modalAberto = !!(ativo || detalhe || anexo || excluir || ajuda);
+  const modalAberto = !!(ativo || detalhe || anexo || excluir || ajuda || nuvemAberta);
   useAtalhos([
     { tecla: "Enter", ctrl: true, acao: () => {
       if (confirmando) document.getElementById("btn-confirmar")?.click();
@@ -468,6 +471,7 @@ export default function App() {
           {navBtn("painel", "chart", "Painel", "Ctrl+3")}
         </nav>
         <div className="sidebar-foot">
+          <NuvemBotao estado={nuvem} onClick={() => setNuvemAberta(true)} />
           <button className="nav-btn" onClick={() => setAjuda(true)} title="Atalhos de teclado (?)"><span className="nav-ico"><Icon name="keyboard" /></span><span>Atalhos</span></button>
           <button className="nav-btn" onClick={() => setTema(tema === "escuro" ? "claro" : "escuro")} title="Alternar tema">
             <span className="nav-ico"><Icon name={tema === "escuro" ? "sun" : "moon"} /></span><span>{tema === "escuro" ? "Claro" : "Escuro"}</span>
@@ -872,7 +876,9 @@ export default function App() {
         <Confirmar
           perigo
           titulo="Excluir atendimento?"
-          texto={`O atendimento de ${excluir.nome} e a assinatura serão apagados permanentemente.`}
+          texto={nuvem.estado !== "desligado"
+            ? `O atendimento de ${excluir.nome} sai da lista deste computador. Uma cópia fica guardada na nuvem como histórico.`
+            : `O atendimento de ${excluir.nome} e a assinatura serão apagados permanentemente.`}
           acao="Excluir"
           onConfirm={() => confirmarExclusao(excluir)}
           onClose={() => setExcluir(null)}
@@ -898,6 +904,8 @@ export default function App() {
           )}
         </Modal>
       )}
+
+      {nuvemAberta && <NuvemModal estado={nuvem} setEstado={setNuvem} onClose={() => setNuvemAberta(false)} toast={toast} />}
 
       <Toasts items={toasts} />
     </div>

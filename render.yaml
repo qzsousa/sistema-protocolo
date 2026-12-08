@@ -1,0 +1,45 @@
+# Blueprint do Render: New → Blueprint → aponte para este repositório.
+services:
+  - type: web
+    name: sistema-protocolo-api
+    runtime: node
+    rootDir: api
+    plan: free
+    region: virginia
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: ESTACAO_ID
+        value: ure-leste3-recepcao
+      - key: ESTACAO_TOKEN_SHA256
+        sync: false
+      - key: PAINEL_URL
+        sync: false
+
+  - type: web
+    name: sistema-protocolo-painel
+    runtime: static
+    rootDir: painel
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_API_URL
+        sync: false
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer

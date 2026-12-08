@@ -112,6 +112,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav-btn.on::before { content: ""; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 3px; border-radius: 999px; background: var(--sun); }
 .nav-btn .ico { width: 20px; height: 20px; }
 
+/* ---------- nuvem ---------- */
+.nuvem-dot { position: absolute; right: -4px; bottom: -2px; width: 9px; height: 9px; border-radius: 999px; border: 2px solid var(--band); background: var(--on-band-muted); }
+.nuvem-dot.ok { background: #6ed39a; }
+.nuvem-dot.warn { background: var(--sun); }
+.nuvem-dot.err { background: #ff8f85; }
+.nuvem-dot.pulsa { animation: nuvem-pulsa 1.2s ease-in-out infinite; }
+@keyframes nuvem-pulsa { 50% { opacity: .35; } }
+.nuvem-status { position: relative; margin: 16px 0 4px; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-2); }
+.nuvem-status.err { border-color: var(--err); background: var(--err-soft); }
+.nuvem-status.warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: var(--warn-soft); }
+.nuvem-status-linha { display: flex; align-items: center; gap: 10px; }
+.nuvem-status-linha .nuvem-dot { position: static; border: none; width: 10px; height: 10px; }
+.nuvem-status dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 12px 0 0; font-size: 13px; }
+.nuvem-status dl > div { display: contents; }
+.nuvem-status dt { color: var(--muted); }
+.nuvem-status dd { margin: 0; color: var(--ink); font-weight: 700; }
+.nuvem-status dd.url { font-weight: 400; overflow-wrap: anywhere; }
+.nuvem-msg { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+.nuvem-erro { margin: -4px 0 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--err-soft); color: var(--err); font-size: 13px; font-weight: 700; }
+.nuvem-modal form { margin-top: 16px; }
+.nuvem-confirma { margin-top: 16px; }
+.nuvem-confirma p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .nuvem-dot.pulsa { animation: none; } }
+
 .main { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 28px 32px; }
 
 /* ---------- topo ---------- */
