@@ -1,0 +1,202 @@
+/**
+ * Testa a migração do Supabase num Postgres embutido (PGlite), com um
+ * "esqueleto" mínimo do que o Supabase fornece: roles anon/authenticated/
+ * service_role, auth.users + auth.uid(), storage.buckets/objects e os
+ * privilégios padrão que o Supabase concede em tabelas novas do public.
+ */
+import { describe, it, expect, beforeAll } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import fs from "node:fs";
+import path from "node:path";
+
+const MIGRATIONS = path.join(__dirname, "../supabase/migrations");
+
+const ESQUELETO_SUPABASE = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+
+  create schema auth;
+  create table auth.users (id uuid primary key, email text);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated, service_role;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean,
+    file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant all on storage.objects to anon, authenticated, service_role;
+
+  grant usage on schema public to anon, authenticated, service_role;
+`;
+
+// Projetos antigos expõem tabelas novas automaticamente; os novos podem não expor.
+const AUTO_EXPOR = `
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+`;
+
+const U_LEITURA = "11111111-1111-4111-8111-111111111111";
+const U_ADMIN = "22222222-2222-4222-8222-222222222222";
+const U_SEM_PERFIL = "33333333-3333-4333-8333-333333333333";
+const A1 = "aaaaaaaa-0000-4000-8000-000000000001";
+const A2 = "aaaaaaaa-0000-4000-8000-000000000002";
+
+for (const autoExpor of [true, false]) describe(autoExpor ? "projeto com auto-exposição" : "projeto sem auto-exposição", () => {
+  let db: PGlite;
+
+  /** Executa como um role, opcionalmente "logado" como um usuário. */
+  async function como<T>(role: string, sub: string | null, fn: () => Promise<T>): Promise<T> {
+    await db.exec(`set role ${role}`);
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [sub ?? ""]);
+    try { return await fn(); } finally { await db.exec("reset role"); }
+  }
+
+  const linha = (id: string, extra: Record<string, unknown> = {}) => ({
+    id, nome: "Maria Silva", cpf: "529.982.247-25", telefone: "(11) 98888-7777",
+    setor: "Protocolo", motivo: "Entrega de documentos", status: "pendente",
+    created_at: "2026-12-07T10:00:00.000Z", updated_at: "2026-12-07T10:00:00.000Z", deleted_at: null, ...extra
+  });
+
+  async function sincronizar(linhas: object[], estacao = "pc-1"): Promise<string[]> {
+    return como("service_role", null, async () => {
+      const r = await db.query<{ sincronizar_atendimentos: string }>(
+        "select * from public.sincronizar_atendimentos($1, $2::jsonb)", [estacao, JSON.stringify(linhas)]);
+      return r.rows.map((x) => x.sincronizar_atendimentos).sort();
+    });
+  }
+
+  async function eventos(id: string) {
+    const r = await db.query<{ tipo: string }>(
+      "select tipo from public.atendimentos_eventos where atendimento_id = $1 order by id", [id]);
+    return r.rows.map((x) => x.tipo);
+  }
+
+  beforeAll(async () => {
+    db = new PGlite();
+    await db.exec(ESQUELETO_SUPABASE);
+    if (autoExpor) await db.exec(AUTO_EXPOR);
+    for (const f of fs.readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
+      await db.exec(fs.readFileSync(path.join(MIGRATIONS, f), "utf8"));
+    }
+    await db.exec(`
+      insert into auth.users (id, email) values
+        ('${U_LEITURA}', 'leitura@x'), ('${U_ADMIN}', 'admin@x'), ('${U_SEM_PERFIL}', 'nada@x');
+      insert into public.perfis (user_id, papel) values ('${U_LEITURA}', 'leitura'), ('${U_ADMIN}', 'admin');
+    `);
+  });
+
+  describe("sincronizar_atendimentos", () => {
+    it("insere e registra o evento 'criado'", async () => {
+      expect(await sincronizar([linha(A1)])).toEqual([A1]);
+      expect(await eventos(A1)).toEqual(["criado"]);
+    });
+
+    it("reenvio idêntico é aceito sem criar evento novo", async () => {
+      expect(await sincronizar([linha(A1)])).toEqual([A1]);
+      expect(await eventos(A1)).toEqual(["criado"]);
+    });
+
+    it("versão mais nova concluída gera 'concluido'", async () => {
+      await sincronizar([linha(A1, { status: "concluido", updated_at: "2026-12-07T10:05:00Z" })]);
+      expect(await eventos(A1)).toEqual(["criado", "concluido"]);
+    });
+
+    it("versão antiga não sobrescreve e concluído nunca volta a pendente", async () => {
+      expect(await sincronizar([linha(A1, { status: "pendente", updated_at: "2026-12-07T10:01:00Z" })])).toEqual([A1]);
+      await sincronizar([linha(A1, { status: "pendente", updated_at: "2026-12-07T11:00:00Z" })]);
+      const r = await db.query<{ status: string }>("select status from public.atendimentos where id = $1", [A1]);
+      expect(r.rows[0].status).toBe("concluido");
+    });
+
+    it("exclusão vira deleted_at + evento 'excluido', e não é desfeita", async () => {
+      await sincronizar([linha(A1, { status: "concluido", updated_at: "2026-12-07T12:00:00Z", deleted_at: "2026-12-07T12:00:00Z" })]);
+      await sincronizar([linha(A1, { status: "concluido", updated_at: "2026-12-07T13:00:00Z", deleted_at: null })]);
+      const r = await db.query<{ deleted_at: unknown }>("select deleted_at from public.atendimentos where id = $1", [A1]);
+      expect(r.rows[0].deleted_at).not.toBeNull();
+      expect(await eventos(A1)).toContain("excluido");
+    });
+
+    it("outro computador não altera o registro", async () => {
+      expect(await sincronizar([linha(A1, { nome: "Outro", updated_at: "2026-12-08T00:00:00Z" })], "pc-2")).toEqual([]);
+      const r = await db.query<{ nome: string }>("select nome from public.atendimentos where id = $1", [A1]);
+      expect(r.rows[0].nome).toBe("Maria Silva");
+    });
+
+    it("anon e authenticated não podem chamar a função", async () => {
+      for (const role of ["anon", "authenticated"]) {
+        await expect(como(role, U_ADMIN, () => db.query("select public.sincronizar_atendimentos('pc-1', '[]'::jsonb)")))
+          .rejects.toThrow(/permission denied/);
+      }
+    });
+  });
+
+  describe("histórico protegido", () => {
+    it("ninguém apaga atendimento nem altera eventos/assinaturas", async () => {
+      await sincronizar([linha(A2)]);
+      await como("service_role", null, () => db.query(
+        `insert into public.assinaturas (atendimento_id, storage_path, mime, origem, sha256, tamanho, registrada_em)
+         values ($1, $2, 'image/png', 'celular', $3, 10, now())`, [A2, `${A2}/x.png`, "a".repeat(64)]));
+      expect(await eventos(A2)).toEqual(["criado", "assinatura_recebida"]);
+
+      await expect(db.query("delete from public.atendimentos where id = $1", [A2])).rejects.toThrow(/Histórico protegido/);
+      await expect(db.query("update public.atendimentos_eventos set tipo = 'alterado'")).rejects.toThrow(/Histórico protegido/);
+      await expect(db.query("delete from public.assinaturas")).rejects.toThrow(/Histórico protegido/);
+      await expect(db.query("truncate public.atendimentos_eventos")).rejects.toThrow(/Histórico protegido/);
+      await expect(como("service_role", null, () => db.query("delete from public.atendimentos_eventos")))
+        .rejects.toThrow(/permission denied|Histórico protegido/);
+    });
+  });
+
+  describe("painel (RLS)", () => {
+    const contar = (role: string, sub: string | null, tabela: string) =>
+      como(role, sub, async () => (await db.query<{ n: number }>(`select count(*)::int as n from ${tabela}`)).rows[0].n);
+
+    it("anon não lê nada", async () => {
+      await expect(contar("anon", null, "public.atendimentos")).rejects.toThrow(/permission denied/);
+    });
+
+    it("usuário sem perfil não vê registros", async () => {
+      expect(await contar("authenticated", U_SEM_PERFIL, "public.atendimentos")).toBe(0);
+      expect(await contar("authenticated", U_SEM_PERFIL, "public.atendimentos_eventos")).toBe(0);
+    });
+
+    it("leitura vê atendimentos, assinaturas e eventos", async () => {
+      expect(await contar("authenticated", U_LEITURA, "public.atendimentos")).toBe(2);
+      expect(await contar("authenticated", U_LEITURA, "public.assinaturas")).toBe(1);
+      expect(await contar("authenticated", U_LEITURA, "public.atendimentos_eventos")).toBeGreaterThan(0);
+    });
+
+    it("painel não escreve em atendimentos", async () => {
+      await expect(como("authenticated", U_ADMIN, () =>
+        db.query("update public.atendimentos set nome = 'x'"))).rejects.toThrow(/permission denied/);
+      await expect(como("authenticated", U_ADMIN, () =>
+        db.query("insert into public.perfis (user_id, papel) values ($1, 'admin')", [U_SEM_PERFIL]))).rejects.toThrow(/permission denied/);
+    });
+
+    it("log de acesso: registra o próprio; só admin lê", async () => {
+      await como("authenticated", U_LEITURA, () =>
+        db.query("insert into public.acessos_log (acao, atendimento_id) values ('ver_atendimento', $1)", [A2]));
+      await expect(como("authenticated", U_SEM_PERFIL, () =>
+        db.query("insert into public.acessos_log (acao) values ('exportar_csv')"))).rejects.toThrow(/row-level security/);
+      await expect(como("authenticated", U_LEITURA, () =>
+        db.query("insert into public.acessos_log (user_id, acao) values ($1, 'exportar_csv')", [U_ADMIN]))).rejects.toThrow(/permission denied/);
+      expect(await contar("authenticated", U_LEITURA, "public.acessos_log")).toBe(0);
+      expect(await contar("authenticated", U_ADMIN, "public.acessos_log")).toBe(1);
+    });
+
+    it("perfis: leitura vê só o próprio, admin vê todos", async () => {
+      expect(await contar("authenticated", U_LEITURA, "public.perfis")).toBe(1);
+      expect(await contar("authenticated", U_ADMIN, "public.perfis")).toBe(2);
+    });
+
+    it("funções internas não são chamáveis pelo painel", async () => {
+      await expect(como("authenticated", U_ADMIN, () =>
+        db.query("select private.bloquear_alteracao()"))).rejects.toThrow(/permission denied|trigger/);
+    });
+  });
+});

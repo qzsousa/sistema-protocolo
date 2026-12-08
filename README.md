@@ -8,6 +8,10 @@ Registro de visitantes com assinatura no celular, offline-first (Electron).
 
 Página do projeto: https://qzsousa.github.io/sistema-protocolo/
 
+## Nuvem
+
+Sincronização com Supabase (via API no Render) e painel web: veja [NUVEM.md](NUVEM.md).
+
 ## Desenvolvimento
 
 ```bash

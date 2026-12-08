@@ -12,6 +12,15 @@ export type Atendimento = {
   created_at: string;
 };
 
+export type EstadoNuvem = {
+  estado: "desligado" | "sincronizando" | "ok" | "offline" | "erro";
+  pendentes: number;
+  comErro: number;
+  ultimoSync: string | null;
+  mensagem: string | null;
+  apiUrl: string | null;
+};
+
 export type IpInfo = { name: string; address: string };
 export type Sessao = { token: string; port: number; expiresAt: number };
 export type NovoAtendimento = { nome: string; cpf: string; telefone: string; setor: string; motivo: string };
@@ -30,6 +39,11 @@ type Api = {
   novaSessao(id: string): Promise<Sessao | null>;
   getPort(): Promise<number>;
   getIps(): Promise<IpInfo[]>;
+  nuvemStatus(): Promise<EstadoNuvem>;
+  nuvemConfigurar(apiUrl: string, token: string): Promise<{ estacaoId: string }>;
+  nuvemDesconectar(): Promise<EstadoNuvem>;
+  nuvemSincronizar(): Promise<EstadoNuvem>;
+  onNuvem(cb: (e: EstadoNuvem) => void): () => void;
 };
 
 declare global { interface Window { api: Api } }

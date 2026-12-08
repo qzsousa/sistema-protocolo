@@ -3,7 +3,8 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
-import { initDb, q, type Atendimento } from "./db";
+import { initDb, q, concluirAtendimento, excluirAtendimento, type Atendimento } from "./db";
+import { nuvem } from "./nuvem";
 import { createLocalServer, createSession } from "./server";
 import { validarCpf, formatarCpf, formatarTelefone } from "../renderer/cpf";
 import { normalizarSetor, MOTIVO_MAX } from "../shared/setores";
@@ -44,7 +45,8 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   process.env.USER_DATA = app.getPath("userData");
-  initDb();
+  initDb(app.getPath("userData"));
+  nuvem.iniciar(app.getPath("userData"));
   await startServer();
   createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
@@ -99,7 +101,9 @@ async function salvarComo(e: Electron.IpcMainInvokeEvent, title: string, nome: s
 ipcMain.handle("atendimento:criar", (_e, data: NovoAtendimento) => {
   const v = validar(data);
   const id = randomUUID();
-  q().inserir.run(id, v.nome, v.cpf, v.telefone, v.setor, v.motivo, new Date().toISOString());
+  const agora = new Date().toISOString();
+  q().inserir.run(id, v.nome, v.cpf, v.telefone, v.setor, v.motivo, agora, agora);
+  nuvem.cutucar();
   const session = createSession(id);
   return { id, token: session.token, port: serverPort, expiresAt: session.expiresAt };
 });
@@ -201,9 +205,11 @@ ipcMain.handle("atendimento:confirmarAnexo", (_e, id: string, src: string) => {
   if (![".png", ".jpg", ".jpeg", ".pdf"].includes(ext)) throw new Error("Formato não suportado");
   const dir = path.join(app.getPath("userData"), "assinaturas");
   fs.mkdirSync(dir, { recursive: true });
-  const dest = path.join(dir, `${id}${ext}`);
+  // Nome único: um novo anexo não sobrescreve o anterior antes de ele subir para a nuvem.
+  const dest = path.join(dir, `${id}-${Date.now()}${ext}`);
   fs.copyFileSync(src, dest);
-  q().concluir.run(dest, id);
+  concluirAtendimento(id, dest, "anexo");
+  nuvem.cutucar();
   return dest;
 });
 
@@ -429,8 +435,8 @@ ipcMain.handle("atendimento:imprimir", async (_e, id: string) => {
 ipcMain.handle("atendimento:excluir", (_e, id: string) => {
   const row = q().porId.get(id) as Atendimento | undefined;
   if (!row) return false;
-  q().excluir.run(id);
-  if (row.assinatura_path) fs.rm(row.assinatura_path, { force: true }, () => {});
+  for (const f of excluirAtendimento(id, nuvem.ligada())) fs.rm(f, { force: true }, () => {});
+  nuvem.cutucar();
   return true;
 });
 
@@ -446,6 +452,11 @@ ipcMain.handle("atendimento:imagem", (_e, id: string) => {
   const b = assinaturaRecortada(row?.assinatura_path);
   return b ? pngDataUrl(b) : null;
 });
+
+ipcMain.handle("nuvem:status", () => nuvem.status());
+ipcMain.handle("nuvem:configurar", (_e, apiUrl: string, token: string) => nuvem.configurar(apiUrl, token));
+ipcMain.handle("nuvem:desconectar", () => { nuvem.desconectar(); return nuvem.status(); });
+ipcMain.handle("nuvem:sincronizar", () => nuvem.sincronizarAgora());
 
 ipcMain.handle("app:port", () => serverPort);
 
