@@ -633,10 +633,10 @@ form.shake { }
 .confirm-dados .modal-close:hover { background: rgba(255, 255, 255, .15); color: #fff; }
 .confirm-dados.shake, .confirm-dados .shake { }
 
-.cd-head { display: flex; align-items: center; gap: 14px; padding: 22px 26px; color: #fff; position: relative; overflow: hidden; }
-.cd-head.found, .cd-head small { font-size: 13px; font-weight: 700; color: var(--on-band); }
-.cd-head h2 { margin: 2px 0 0; color: #fff; font-size: 22px; }
-.cd-ico { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; background: rgba(255, 255, 255, .2); flex-shrink: 0; }
+.cd-head { display: flex; align-items: center; gap: 14px; padding: 22px 56px 22px 26px; color: #fff; background: var(--band); border-bottom: 3px solid var(--sun); position: relative; overflow: hidden; }
+.cd-head small { font-size: 13px; font-weight: 700; color: var(--on-band); }
+.cd-head h2 { margin: 2px 0 0; color: #fff; font-size: 22px; line-height: 1.2; }
+.cd-ico { width: 46px; height: 46px; border-radius: var(--radius-md); display: grid; place-items: center; background: rgba(255, 255, 255, .12); color: var(--on-band); flex-shrink: 0; }
 
 .cd-sec { padding: 18px 26px 6px; }
 .cd-sec + .cd-sec { border-top: 1px solid var(--line); }
@@ -670,6 +670,7 @@ form.shake { }
 .cd-sec { padding-bottom: 16px; }
 .cd-desfazer { grid-column: 1 / -1; justify-self: start; margin-top: -4px; }
 .cd-actions .btn { min-width: 120px; }
+.cd-actions #btn-confirmar { margin-left: auto; }
 
 .form-visita { animation: reveal .45s var(--ease) both; }
 .visitante {

@@ -50,17 +50,21 @@
     "appId": "br.com.protocolo.sistema",
     "productName": "Sistema Protocolo",
     "directories": {
-      "output": "release14"
+      "output": "release"
     },
-      "files": [
-        "dist/**/*",
-        "assets/**/*",
-        "package.json"
-      ],
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico",
       "signAndEditExecutable": false
+    },
+    "artifactName": "Sistema-Protocolo-Setup.${ext}",
+    "nsis": {
+      "artifactName": "Sistema-Protocolo-Setup.${ext}"
     }
   },
   "allowScripts": {
