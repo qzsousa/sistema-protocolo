@@ -141,3 +141,6 @@ h2 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.05; font-weight: 800; }
 .rodape nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .rodape a { color: #c9d6ea; }
 .rodape a:hover { color: #ffc247; }
+
+.link-manual { display: inline-flex; gap: 8px; margin-top: 22px; font-weight: 800; color: var(--accent); text-decoration: none; border-bottom: 2px solid var(--sol-500); padding-bottom: 2px; }
+.link-manual:hover { color: var(--ink); }

@@ -1,70 +1,15 @@
 import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { MotionConfig, AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import { MotionConfig, AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import { Nascer, Cracha, Janela, Celular, BotaoSol, Fluxo, EASE, DUR, CASCATA, MOLA_CRACHA, MOLA_UI } from "../ui";
 import "../tokens.css";
 import "./site.css";
-
-const REPO = "qzsousa/sistema-protocolo";
-const LINK_FIXO = `https://github.com/${REPO}/releases/latest/download/Sistema-Protocolo-Setup.exe`;
-
-/* ---------- última release do GitHub (o link fixo funciona mesmo sem a API) ---------- */
-type Release = { href: string; versao: string; tamanho: string; data: string | null; notas: string };
-const PADRAO: Release = { href: LINK_FIXO, versao: "0.1.0", tamanho: "92 MB", data: null, notas: `https://github.com/${REPO}/releases/latest` };
-function useRelease() {
-  const [r, setR] = useState<Release>(PADRAO);
-  useEffect(() => {
-    fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((rel) => {
-        const exe = (rel.assets || []).find((a: { name: string }) => /\.exe$/i.test(a.name));
-        if (!exe) return;
-        setR({
-          href: exe.browser_download_url,
-          versao: String(rel.tag_name || "").replace(/^v/, ""),
-          tamanho: `${Math.round(exe.size / 1e6)} MB`,
-          data: new Date(rel.published_at).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" }),
-          notas: rel.html_url,
-        });
-      })
-      .catch(() => {});
-  }, []);
-  return r;
-}
-
-function Selo({ r, claro = false }: { r: Release; claro?: boolean }) {
-  return (
-    <p className={`selo-rel ${claro ? "claro" : ""}`}>
-      <i />Versão {r.versao}{r.data && <> · publicada em {r.data}</>} · <a href={r.notas} target="_blank" rel="noopener">o que mudou</a>
-    </p>
-  );
-}
+import { Nav, Rodape, Selo, useRelease, type Release } from "./comum";
 
 const Surge = ({ children, atraso = 0, className = "", as = "div" }: { children: ReactNode; atraso?: number; className?: string; as?: "div" | "li" }) => {
   const M = as === "li" ? motion.li : motion.div;
   return <M className={className} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: DUR.lento, ease: EASE, delay: atraso }}>{children}</M>;
 };
-
-/* ---------- navegação ---------- */
-function Nav({ r }: { r: Release }) {
-  const { scrollY } = useScroll();
-  const [solida, setSolida] = useState(false);
-  useMotionValueEvent(scrollY, "change", (y) => setSolida(y > 40));
-  return (
-    <header className={`nav ${solida ? "solida" : ""}`}>
-      <div className="nav-inner">
-        <a className="nav-marca" href="#topo"><img src="./img/icon.svg" alt="" /><span>Sistema Protocolo<small>URE Leste 3</small></span></a>
-        <nav aria-label="Seções">
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#telas">Telas</a>
-          <a href="#recursos">Recursos</a>
-          <a href="#instalar">Instalar</a>
-        </nav>
-        <a className="nav-baixar" href={r.href}>Baixar</a>
-      </div>
-    </header>
-  );
-}
 
 /* ---------- topo: madrugada ---------- */
 function Topo({ r }: { r: Release }) {
@@ -227,6 +172,7 @@ function Instalar() {
             ))}
           </ol>
           <div className="req"><span>Windows 10 ou 11</span><span>Celular com câmera</span><span>Mesma rede Wi-Fi</span></div>
+          <a className="link-manual" href="./manual.html">Manual completo de instalação e solução de problemas <span aria-hidden="true">→</span></a>
         </div>
         <Surge atraso={0.15} className="ss">
           <div className="ss-barra">O Windows protegeu o computador</div>
@@ -267,7 +213,7 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <a className="pular" href="#como-funciona">Pular para o conteúdo</a>
-      <Nav r={r} />
+      <Nav r={r} links={[["#como-funciona", "Como funciona"], ["#telas", "Telas"], ["#recursos", "Recursos"], ["./manual.html", "Manual"]]} />
       <main>
         <Topo r={r} />
         <ComoFunciona />
@@ -276,16 +222,7 @@ function App() {
         <Instalar />
         <Baixar r={r} />
       </main>
-      <footer className="rodape">
-        <div className="inner">
-          <div className="rod-marca"><img src="./img/icon.svg" alt="" /><span>Sistema Protocolo<small>Unidade Regional de Ensino Leste 3</small></span></div>
-          <nav aria-label="Links">
-            <a href={`https://github.com/${REPO}/releases`} target="_blank" rel="noopener">Todas as versões</a>
-            <a href={`https://github.com/${REPO}`} target="_blank" rel="noopener">Código no GitHub</a>
-            <a href="./design.html">Design do site</a>
-          </nav>
-        </div>
-      </footer>
+      <Rodape />
     </MotionConfig>
   );
 }

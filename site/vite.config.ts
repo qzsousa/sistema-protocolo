@@ -15,6 +15,7 @@ export default defineConfig({
       input: {
         index: path.resolve(__dirname, "index.html"),
         design: path.resolve(__dirname, "design.html"),
+        manual: path.resolve(__dirname, "manual.html"),
       },
     },
   },
