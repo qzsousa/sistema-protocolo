@@ -15,7 +15,9 @@
     "start": "electron .",
     "dist": "npm run build && electron-builder",
     "test": "vitest run",
-    "lint": "eslint . --ext .ts,.tsx"
+    "lint": "eslint . --ext .ts,.tsx",
+    "site:dev": "vite --config site/vite.config.ts",
+    "site:build": "node -e \"for (const p of ['assets','img','fonts','index.html','design.html','favicon.ico']) require('fs').rmSync('docs/'+p,{recursive:true,force:true})\" && vite build --config site/vite.config.ts"
   },
   "dependencies": {
     "call-bind-apply-helpers": "^1.0.2",
@@ -41,10 +43,11 @@
     "concurrently": "^9.1.0",
     "electron": "^35.7.5",
     "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.0",
+    "motion": "^12.23.24",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
-    "vitest": "^2.1.8",
-    "esbuild": "^0.25.0"
+    "vitest": "^2.1.8"
   },
   "build": {
     "appId": "br.com.protocolo.sistema",
