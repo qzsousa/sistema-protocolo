@@ -383,7 +383,7 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <a className="pular" href="#antes">Pular para o conteúdo</a>
-      <Nav r={r} inicio="./index.html" links={[["./index.html", "Início"], ["#instalar", "Instalar"], ["#celular", "Celular"], ["#problemas", "Problemas"]]} />
+      <Nav r={r} inicio="./index.html" links={[["./index.html", "Início"], ["#instalar", "Instalar"], ["#celular", "Celular"], ["#problemas", "Problemas"], ["./versoes.html", "Versões"]]} />
       <motion.div className="m-progresso" style={{ scaleX: progresso }} aria-hidden="true" />
 
       <header className="m-topo">

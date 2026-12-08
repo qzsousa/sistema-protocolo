@@ -4,7 +4,7 @@ import { MotionConfig, AnimatePresence, motion, useScroll, useTransform } from "
 import { Nascer, Cracha, Janela, Celular, BotaoSol, Fluxo, EASE, DUR, CASCATA, MOLA_CRACHA, MOLA_UI } from "../ui";
 import "../tokens.css";
 import "./site.css";
-import { Nav, Rodape, Selo, useRelease, type Release } from "./comum";
+import { BotaoManual, Nav, Rodape, Selo, useRelease, type Release } from "./comum";
 
 const Surge = ({ children, atraso = 0, className = "", as = "div" }: { children: ReactNode; atraso?: number; className?: string; as?: "div" | "li" }) => {
   const M = as === "li" ? motion.li : motion.div;
@@ -29,7 +29,7 @@ function Topo({ r }: { r: Release }) {
           <p className="topo-lead">Digite o CPF, confirme os dados e o visitante assina no próprio celular pelo QR Code. Tudo fica no computador da recepção e funciona sem internet.</p>
           <div className="topo-cta">
             <BotaoSol href={r.href} versao={r.versao} tamanho={r.tamanho} />
-            <a className="btn-sec" href="#como-funciona">Ver como funciona</a>
+            <BotaoManual />
           </div>
           <Selo r={r} />
         </motion.div>
@@ -202,7 +202,7 @@ function Baixar({ r }: { r: Release }) {
       <div className="baixar-chao" />
       <div className="baixar-inner">
         <Surge><h2>Comece a usar hoje.</h2><p>Feito para a recepção da URE Leste 3. As novas versões aparecem aqui sozinhas.</p></Surge>
-        <Surge atraso={0.1} className="baixar-cta"><BotaoSol href={r.href} versao={r.versao} tamanho={r.tamanho} /><Selo r={r} claro /></Surge>
+        <Surge atraso={0.1} className="baixar-cta"><div className="baixar-botoes"><BotaoSol href={r.href} versao={r.versao} tamanho={r.tamanho} /><BotaoManual claro /></div><Selo r={r} claro /></Surge>
       </div>
     </section>
   );
@@ -213,7 +213,7 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <a className="pular" href="#como-funciona">Pular para o conteúdo</a>
-      <Nav r={r} links={[["#como-funciona", "Como funciona"], ["#telas", "Telas"], ["#recursos", "Recursos"], ["./manual.html", "Manual"]]} />
+      <Nav r={r} links={[["#como-funciona", "Como funciona"], ["#telas", "Telas"], ["#recursos", "Recursos"], ["./manual.html", "Manual"], ["./versoes.html", "Versões"]]} />
       <main>
         <Topo r={r} />
         <ComoFunciona />

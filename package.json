@@ -17,7 +17,7 @@
     "test": "vitest run",
     "lint": "eslint . --ext .ts,.tsx",
     "site:dev": "vite --config site/vite.config.ts",
-    "site:build": "node -e \"for (const p of ['assets','img','fonts','index.html','design.html','manual.html','favicon.ico']) require('fs').rmSync('docs/'+p,{recursive:true,force:true})\" && vite build --config site/vite.config.ts"
+    "site:build": "node -e \"for (const p of ['assets','img','fonts','index.html','design.html','manual.html','versoes.html','favicon.ico']) require('fs').rmSync('docs/'+p,{recursive:true,force:true})\" && vite build --config site/vite.config.ts"
   },
   "dependencies": {
     "call-bind-apply-helpers": "^1.0.2",

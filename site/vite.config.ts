@@ -16,6 +16,7 @@ export default defineConfig({
         index: path.resolve(__dirname, "index.html"),
         design: path.resolve(__dirname, "design.html"),
         manual: path.resolve(__dirname, "manual.html"),
+        versoes: path.resolve(__dirname, "versoes.html"),
       },
     },
   },
