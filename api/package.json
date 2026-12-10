@@ -10,6 +10,7 @@
   "scripts": {
     "build": "esbuild src/server.ts --bundle --platform=node --target=node22 --outfile=dist/server.js",
     "start": "node dist/server.js",
+    "dev:memoria": "esbuild src/dev-memoria.ts --bundle --platform=node --target=node22 --outfile=dist/dev-memoria.js && node dist/dev-memoria.js",
     "gerar-token": "node scripts/gerar-token.mjs"
   },
   "dependencies": {

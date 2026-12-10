@@ -1,4 +1,5 @@
 # Blueprint do Render: New → Blueprint → aponte para este repositório.
+# Só a API fica no Render. O site (pasta web/) vai para a Vercel: veja NUVEM.md.
 services:
   - type: web
     name: sistema-protocolo-api
@@ -18,28 +19,10 @@ services:
         sync: false
       - key: ESTACAO_ID
         value: ure-leste3-recepcao
+      # Origens do site (CORS), separadas por vírgula. Ex.: https://sistema-protocolo.vercel.app
+      # O link do convite por e-mail usa a primeira: <origem>/app/
+      - key: SITE_URL
+        sync: false
+      # Token do app .exe antigo (transição). Apague quando o .exe for desinstalado da recepção.
       - key: ESTACAO_TOKEN_SHA256
         sync: false
-      - key: PAINEL_URL
-        sync: false
-
-  - type: web
-    name: sistema-protocolo-painel
-    runtime: static
-    rootDir: painel
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_PUBLISHABLE_KEY
-        sync: false
-      - key: VITE_API_URL
-        sync: false
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: no-referrer

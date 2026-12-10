@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validarCpf, formatarCpf, formatarTelefone } from "../src/renderer/cpf";
+import { validarCpf, formatarCpf, formatarTelefone } from "../web/src/comum/cpf";
 
 describe("CPF", () => {
   it("valida CPF correto", () => {

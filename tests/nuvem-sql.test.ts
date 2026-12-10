@@ -199,4 +199,143 @@ for (const autoExpor of [true, false]) describe(autoExpor ? "projeto com auto-ex
         db.query("select private.bloquear_alteracao()"))).rejects.toThrow(/permission denied|trigger/);
     });
   });
+
+  describe("site web: recepção, autoria e sessões do QR", () => {
+    const A3 = "aaaaaaaa-0000-4000-8000-000000000003";
+    const A4 = "aaaaaaaa-0000-4000-8000-000000000004";
+    const tok = (c: string) => c.repeat(64);
+    const futuro = () => new Date(Date.now() + 5 * 60_000).toISOString();
+
+    const sr = <T>(sql: string, params: unknown[] = []) =>
+      como("service_role", null, async () => (await db.query<T>(sql, params)).rows);
+
+    const criarSessao = async (id: string, t: string, expira = futuro(), por: string | null = U_ADMIN) =>
+      (await sr<{ r: string }>("select public.criar_sessao_assinatura($1, $2, $3, $4) as r", [id, t, expira, por]))[0].r;
+    const lerSessao = async (t: string) =>
+      (await sr<{ r: any }>("select public.ler_sessao_assinatura($1) as r", [t]))[0].r;
+    const concluir = async (t: string, arqSha = "b".repeat(64)) =>
+      (await sr<{ r: any }>("select public.concluir_sessao_assinatura($1, $2, 'image/png', $3, 100) as r",
+        [t, `x/${arqSha}.png`, arqSha]))[0].r;
+
+    it("papel 'recepcao' é aceito; papéis desconhecidos não", async () => {
+      await db.exec(`insert into auth.users (id, email) values ('44444444-4444-4444-8444-444444444444', 'rec@x')`);
+      await db.exec(`insert into public.perfis (user_id, papel) values ('44444444-4444-4444-8444-444444444444', 'recepcao')`);
+      await expect(db.exec(`update public.perfis set papel = 'dono' where user_id = '44444444-4444-4444-8444-444444444444'`))
+        .rejects.toThrow(/check/);
+      expect(await contarComo("44444444-4444-4444-8444-444444444444")).toBeGreaterThan(0);
+    });
+
+    async function contarComo(sub: string) {
+      return como("authenticated", sub, async () =>
+        (await db.query<{ n: number }>("select count(*)::int as n from public.atendimentos")).rows[0].n);
+    }
+
+    it("sincronizar grava quem criou e quem alterou; isso entra no histórico", async () => {
+      await como("service_role", null, () => db.query(
+        "select public.sincronizar_atendimentos($1, $2::jsonb, $3)", ["pc-1", JSON.stringify([linha(A3)]), U_LEITURA]));
+      await como("service_role", null, () => db.query(
+        "select public.sincronizar_atendimentos($1, $2::jsonb, $3)",
+        ["pc-1", JSON.stringify([linha(A3, { motivo: "Outro", updated_at: "2026-12-07T10:10:00Z" })]), U_ADMIN]));
+      const r = await db.query<{ criado_por: string; atualizado_por: string }>(
+        "select criado_por, atualizado_por from public.atendimentos where id = $1", [A3]);
+      expect(r.rows[0]).toEqual({ criado_por: U_LEITURA, atualizado_por: U_ADMIN });
+      const ev = await db.query<{ dados: any }>(
+        "select dados from public.atendimentos_eventos where atendimento_id = $1 and tipo = 'alterado'", [A3]);
+      expect(ev.rows[0].dados.atualizado_por).toBe(U_ADMIN);
+    });
+
+    it("sessão: cria, lê, e um QR novo cancela o anterior", async () => {
+      expect(await criarSessao(A3, tok("1"))).toBe("ok");
+      const s = await lerSessao(tok("1"));
+      expect(s).toMatchObject({ atendimento_id: A3, nome: "Maria Silva", cpf: "529.982.247-25", setor: "Protocolo" });
+
+      expect(await criarSessao(A3, tok("2"))).toBe("ok");
+      expect(await lerSessao(tok("1"))).toEqual({ erro: "invalida" });
+      expect((await lerSessao(tok("2"))).atendimento_id).toBe(A3);
+    });
+
+    it("sessão vencida ou inexistente é inválida", async () => {
+      expect(await criarSessao(A3, tok("3"), "2020-01-01T00:00:00Z")).toBe("ok");
+      expect(await lerSessao(tok("3"))).toEqual({ erro: "invalida" });
+      expect(await concluir(tok("3"))).toEqual({ erro: "invalida" });
+      expect(await lerSessao(tok("f"))).toEqual({ erro: "invalida" });
+      expect(await criarSessao("aaaaaaaa-0000-4000-8000-0000000000ff", tok("4"))).toBe("nao_encontrado");
+    });
+
+    it("concluir registra assinatura, conclui com autoria e é de uso único", async () => {
+      expect(await criarSessao(A3, tok("5"), futuro(), U_ADMIN)).toBe("ok");
+      const r = await concluir(tok("5"));
+      expect(r).toEqual({ ok: true, atendimento_id: A3 });
+
+      const a = await db.query<{ status: string; atualizado_por: string }>(
+        "select status, atualizado_por from public.atendimentos where id = $1", [A3]);
+      expect(a.rows[0]).toEqual({ status: "concluido", atualizado_por: U_ADMIN });
+      const ass = await db.query<{ origem: string }>("select origem from public.assinaturas where atendimento_id = $1", [A3]);
+      expect(ass.rows.map((x) => x.origem)).toEqual(["celular"]);
+      const ev = await eventos(A3);
+      expect(ev).toContain("concluido");
+      expect(ev).toContain("assinatura_recebida");
+
+      expect(await concluir(tok("5"), "c".repeat(64))).toEqual({ erro: "ja_assinado" });
+      expect(await lerSessao(tok("5"))).toEqual({ erro: "ja_assinado" });
+      expect(await criarSessao(A3, tok("6"))).toBe("ja_assinado");
+    });
+
+    it("atendimento excluído não aceita QR", async () => {
+      await sincronizar([linha(A4)]);
+      expect(await criarSessao(A4, tok("7"))).toBe("ok");
+      await sincronizar([linha(A4, { updated_at: "2026-12-07T11:00:00Z", deleted_at: "2026-12-07T11:00:00Z" })]);
+      expect(await lerSessao(tok("7"))).toEqual({ erro: "invalida" });
+      expect(await concluir(tok("7"))).toEqual({ erro: "invalida" });
+      expect(await criarSessao(A4, tok("8"))).toBe("nao_encontrado");
+    });
+
+    it("site (authenticated) e anon não tocam nas sessões nem nas funções", async () => {
+      for (const role of ["anon", "authenticated"]) {
+        await expect(como(role, U_ADMIN, () => db.query("select * from public.sessoes_assinatura")))
+          .rejects.toThrow(/permission denied/);
+        await expect(como(role, U_ADMIN, () => db.query("select public.ler_sessao_assinatura($1)", [tok("2")])))
+          .rejects.toThrow(/permission denied/);
+        await expect(como(role, U_ADMIN, () => db.query(
+          "select public.criar_sessao_assinatura($1, $2, now(), null)", [A3, tok("9")]))).rejects.toThrow(/permission denied/);
+        await expect(como(role, U_ADMIN, () => db.query(
+          "select public.concluir_sessao_assinatura($1, 'x', 'image/png', $2, 1)", [tok("2"), tok("a")]))).rejects.toThrow(/permission denied/);
+        await expect(como(role, U_ADMIN, () => db.query(
+          "select public.sincronizar_atendimentos('pc-1', '[]'::jsonb, null)"))).rejects.toThrow(/permission denied/);
+      }
+    });
+
+    it("toda mudança avança recebido_em (cursor da busca incremental do site)", async () => {
+      const A5 = "aaaaaaaa-0000-4000-8000-000000000005";
+      const recebido = async () =>
+        (await db.query<{ r: Date }>("select recebido_em as r from public.atendimentos where id = $1", [A5])).rows[0].r.getTime();
+      const envelhecer = () => db.query("update public.atendimentos set recebido_em = '2000-01-01' where id = $1", [A5]);
+      const ANO_2000 = Date.parse("2000-01-01T00:00:00Z");
+
+      await sincronizar([linha(A5)]);
+      await envelhecer();
+      await sincronizar([linha(A5, { motivo: "Outro", updated_at: "2026-12-07T10:05:00Z" })]);
+      expect(await recebido()).toBeGreaterThan(ANO_2000);
+
+      await envelhecer();
+      expect(await criarSessao(A5, tok("d"))).toBe("ok");
+      expect(await concluir(tok("d"), "d".repeat(64))).toEqual({ ok: true, atendimento_id: A5 });
+      expect(await recebido()).toBeGreaterThan(ANO_2000); // assinatura pelo celular
+
+      await envelhecer();
+      // A assinatura gravou updated_at = now(); a exclusão precisa ser mais nova para valer.
+      const depois = new Date(Date.now() + 60_000).toISOString();
+      await sincronizar([linha(A5, { status: "concluido", updated_at: depois, deleted_at: depois })]);
+      const del = await db.query<{ d: Date | null }>("select deleted_at as d from public.atendimentos where id = $1", [A5]);
+      expect(del.rows[0].d).not.toBeNull();
+      expect(await recebido()).toBeGreaterThan(ANO_2000); // exclusão também precisa chegar ao site
+
+      const idx = await db.query("select 1 from pg_indexes where indexname = 'atendimentos_recebido_em_idx'");
+      expect(idx.rows).toHaveLength(1);
+    });
+
+    it("log aceita 'exportar_pdf'", async () => {
+      await como("authenticated", U_LEITURA, () => db.query("insert into public.acessos_log (acao) values ('exportar_pdf')"));
+    });
+  });
 });

@@ -13,9 +13,23 @@ export type NovaAssinatura = {
 
 export type Usuario = { id: string; email: string | null; nome: string | null; papel: string; criado_em: string };
 
+export type ErroSessao = { erro: "invalida" | "ja_assinado" };
+export type SessaoLida = {
+  atendimento_id: string; expira_em: string;
+  nome: string; cpf: string; telefone: string; setor: string | null; motivo: string | null;
+};
+export type ArquivoCelular = { storage_path: string; mime: string; sha256: string; tamanho: number };
+
 /** Tudo que a API precisa do Supabase. Nos testes, é trocado por uma versão em memória. */
 export interface Store {
-  sincronizar(estacaoId: string, linhas: LinhaAtendimento[]): Promise<string[]>;
+  /** `usuarioId` é quem enviou pelo site; null quando vem do app .exe. */
+  sincronizar(estacaoId: string, linhas: LinhaAtendimento[], usuarioId: string | null): Promise<string[]>;
+  statusAtendimento(id: string): Promise<{ status: string; deleted_at: string | null } | null>;
+  criarSessao(atendimentoId: string, tokenSha256: string, expiraEm: string, usuarioId: string | null):
+    Promise<"ok" | "nao_encontrado" | "ja_assinado">;
+  lerSessao(tokenSha256: string): Promise<SessaoLida | ErroSessao>;
+  /** Registra a assinatura do celular e conclui o atendimento (atômico no banco). */
+  concluirSessao(tokenSha256: string, arquivo: ArquivoCelular): Promise<{ ok: true; atendimento_id: string } | ErroSessao>;
   atendimentoDaEstacao(id: string, estacaoId: string): Promise<boolean>;
   assinaturaExiste(atendimentoId: string, sha256: string): Promise<boolean>;
   /** Envia o arquivo ao bucket. Se já existir no mesmo caminho (reenvio), não é erro. */
@@ -42,10 +56,39 @@ export function supabaseStore(url: string, secretKey: string): Store {
   };
 
   return {
-    async sincronizar(estacaoId, linhas) {
-      const { data, error } = await sb.rpc("sincronizar_atendimentos", { p_estacao_id: estacaoId, p_linhas: linhas });
+    async sincronizar(estacaoId, linhas, usuarioId) {
+      const { data, error } = await sb.rpc("sincronizar_atendimentos",
+        { p_estacao_id: estacaoId, p_linhas: linhas, p_usuario: usuarioId });
       falha("sincronizar", error);
       return (data ?? []) as string[];
+    },
+
+    async statusAtendimento(id) {
+      const { data, error } = await sb.from("atendimentos").select("status, deleted_at").eq("id", id).maybeSingle();
+      falha("status", error);
+      return data ?? null;
+    },
+
+    async criarSessao(atendimentoId, tokenSha256, expiraEm, usuarioId) {
+      const { data, error } = await sb.rpc("criar_sessao_assinatura", {
+        p_atendimento_id: atendimentoId, p_token_sha256: tokenSha256, p_expira_em: expiraEm, p_usuario: usuarioId
+      });
+      falha("criar sessão", error);
+      return data as "ok" | "nao_encontrado" | "ja_assinado";
+    },
+
+    async lerSessao(tokenSha256) {
+      const { data, error } = await sb.rpc("ler_sessao_assinatura", { p_token_sha256: tokenSha256 });
+      falha("ler sessão", error);
+      return data as SessaoLida | ErroSessao;
+    },
+
+    async concluirSessao(tokenSha256, a) {
+      const { data, error } = await sb.rpc("concluir_sessao_assinatura", {
+        p_token_sha256: tokenSha256, p_storage_path: a.storage_path, p_mime: a.mime, p_sha256: a.sha256, p_tamanho: a.tamanho
+      });
+      falha("concluir sessão", error);
+      return data as { ok: true; atendimento_id: string } | ErroSessao;
     },
 
     async atendimentoDaEstacao(id, estacaoId) {

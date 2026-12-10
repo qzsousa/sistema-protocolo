@@ -15,6 +15,8 @@ export type LinhaAtendimento = {
 
 export const MAX_LOTE = 200;
 export const MAX_ARQUIVO = 15 * 1024 * 1024;
+/** Assinatura desenhada no celular (PNG). Uma tela grande fica bem abaixo disso. */
+export const MAX_ASSINATURA_CELULAR = 2 * 1024 * 1024;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -61,7 +63,28 @@ export const MIME_EXT: Record<string, string> = {
 };
 
 export const ORIGENS = new Set(["celular", "anexo", "desconhecida"]);
-export const PAPEIS = new Set(["leitura", "admin"]);
+export const PAPEIS = new Set(["leitura", "recepcao", "admin"]);
+/** Papéis que podem registrar, assinar, anexar e excluir. */
+export const PAPEIS_ESCRITA = new Set(["recepcao", "admin"]);
+
+/** Token do QR code: 32 bytes em base64url. */
+export const ehTokenSessao = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{43}$/.test(v);
+
+const ASSINATURA_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+export const ehPng = (b: Buffer) => b.length > ASSINATURA_PNG.length && b.subarray(0, 8).equals(ASSINATURA_PNG);
+
+/** "529.982.247-25" → "***.982.247-**" */
+export function mascararCpf(cpf: string): string {
+  const d = cpf.replace(/\D/g, "");
+  return d.length === 11 ? `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**` : "***";
+}
+
+/** "(11) 98888-7777" → "(11) *****-7777" */
+export function mascararTelefone(tel: string): string {
+  const d = tel.replace(/\D/g, "");
+  if (d.length < 10) return "****";
+  return `(${d.slice(0, 2)}) ${"*".repeat(d.length - 6)}-${d.slice(-4)}`;
+}
 
 export const ehEmail = (v: unknown): v is string =>
   typeof v === "string" && v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
