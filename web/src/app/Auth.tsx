@@ -11,14 +11,24 @@ export type EstadoLogin =
   | { tipo: "sem-acesso"; email: string }
   | { tipo: "dentro"; perfil: Perfil };
 
-// Link de convite/recuperação chega como #access_token=...&type=invite|recovery
-const veioParaDefinirSenha = () => /type=(invite|recovery)/.test(window.location.hash);
+// Link de convite/recuperação chega como #access_token=...&type=invite|recovery.
+// Lido uma vez, quando o módulo carrega: o Supabase limpa o endereço logo depois de abrir a sessão.
+const HASH_INICIAL = typeof window !== "undefined" ? window.location.hash : "";
+const VEIO_PARA_DEFINIR_SENHA = /type=(invite|recovery|signup)/.test(HASH_INICIAL);
+/** Link vencido ou já usado: #error=access_denied&error_code=otp_expired&error_description=... */
+export const ERRO_DO_LINK: string | null = (() => {
+  const p = new URLSearchParams(HASH_INICIAL.replace(/^#/, ""));
+  const codigo = p.get("error_code") ?? p.get("error");
+  if (!codigo) return null;
+  if (codigo === "otp_expired") return "Este link de convite ou de senha venceu ou já foi usado. Peça um novo ao administrador, ou use \"Esqueci minha senha\".";
+  return p.get("error_description")?.replace(/\+/g, " ") ?? "Não foi possível abrir o link. Peça um novo ao administrador.";
+})();
 
 /** Sessão do Supabase + perfil (papel). No modo demonstração, o papel escolhido na tela de entrada. */
 export function useLogin(): [EstadoLogin, () => void, () => void] {
   const [sessao, setSessao] = useState<Session | null | undefined>(DEMO ? null : undefined);
   const [perfil, setPerfil] = useState<Perfil | null | undefined>(undefined);
-  const [definirSenha, setDefinirSenha] = useState(!DEMO && veioParaDefinirSenha());
+  const [definirSenha, setDefinirSenha] = useState(!DEMO && VEIO_PARA_DEFINIR_SENHA);
   const [papelDemo, setPapelDemo] = useState<Papel | null>(DEMO ? demo.papel() : null);
 
   useEffect(() => {
@@ -135,8 +145,10 @@ function EntrarSupabase() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(ERRO_DO_LINK);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  useEffect(() => { if (ERRO_DO_LINK) history.replaceState(null, "", window.location.pathname); }, []);
 
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault();
