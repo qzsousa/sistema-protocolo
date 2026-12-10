@@ -1,79 +1,22 @@
 {
   "name": "sistema-protocolo",
-  "version": "0.2.0",
-  "description": "Sistema de protocolo offline-first com assinatura via celular",
-  "main": "dist/main/index.js",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Registro de visitantes com assinatura no celular: site (web/), API (api/) e banco (supabase/)",
   "scripts": {
-    "dev": "concurrently \"npm:dev:renderer\" \"npm:dev:main\" \"npm:dev:mobile\"",
-    "dev:renderer": "vite --config vite.renderer.config.ts",
-    "dev:main": "tsc -p tsconfig.main.json --watch",
-    "dev:mobile": "vite --config vite.mobile.config.ts",
-    "build": "npm run build:renderer && npm run build:main && npm run build:mobile",
-    "build:renderer": "vite build --config vite.renderer.config.ts",
-    "build:main": "esbuild src/main/index.ts --bundle --platform=node --target=node22 --outfile=dist/main/index.js --external:electron --external:node:sqlite && esbuild src/main/preload.ts --bundle --platform=node --target=node22 --outfile=dist/main/preload.js --external:electron && xcopy /E /I /Y node_modules\\pdfkit\\js\\data dist\\main\\data",
-    "build:mobile": "vite build --config vite.mobile.config.ts",
-    "start": "electron .",
-    "dist": "npm run build && electron-builder",
     "test": "vitest run",
-    "lint": "eslint . --ext .ts,.tsx",
-    "site:dev": "vite --config site/vite.config.ts",
-    "site:build": "node -e \"for (const p of ['assets','img','fonts','index.html','design.html','manual.html','versoes.html','favicon.ico']) require('fs').rmSync('docs/'+p,{recursive:true,force:true})\" && vite build --config site/vite.config.ts"
-  },
-  "dependencies": {
-    "call-bind-apply-helpers": "^1.0.2",
-    "express": "^4.21.2",
-    "pdfkit": "^0.15.1",
-    "qrcode": "^1.5.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "signature_pad": "^4.2.0",
-    "socket.io": "^4.8.1",
-    "socket.io-client": "^4.8.1",
-    "uuid": "^11.0.3"
+    "web:dev": "npm --prefix web run dev",
+    "web:demo": "npm --prefix web run demo",
+    "web:build": "npm --prefix web run build",
+    "api:demo": "npm --prefix api run dev:memoria"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
-    "@types/better-sqlite3": "^7.6.12",
-    "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
-    "@types/pdfkit": "^0.13.9",
-    "@types/qrcode": "^1.5.5",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.0",
-    "electron": "^35.7.5",
-    "electron-builder": "^25.1.8",
-    "esbuild": "^0.25.0",
-    "motion": "^12.23.24",
     "typescript": "^5.7.2",
-    "vite": "^6.0.3",
     "vitest": "^2.1.8"
   },
-  "build": {
-    "appId": "br.com.protocolo.sistema",
-    "productName": "Sistema Protocolo",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "assets/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": "nsis",
-      "icon": "assets/icon.ico",
-      "signAndEditExecutable": false
-    },
-    "artifactName": "Sistema-Protocolo-Setup.${ext}",
-    "nsis": {
-      "artifactName": "Sistema-Protocolo-Setup.${ext}"
-    }
-  },
   "allowScripts": {
-    "esbuild@0.25.12": true,
-    "esbuild@0.21.5": true,
-    "electron@35.7.5": true
+    "esbuild@0.21.5": true
   }
 }

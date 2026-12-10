@@ -8,3 +8,5 @@ data/
 .env.*
 
 !.env.example
+# modo demonstração do site: só VITE_DEMO=1, sem segredo
+!web/.env.demo

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { SETORES, normalizarSetor } from "../src/shared/setores";
-import { mascaraCpf, mascaraTelefone } from "../src/renderer/cpf";
+import { SETORES, normalizarSetor } from "../web/src/comum/setores";
+import { mascaraCpf, mascaraTelefone } from "../web/src/comum/cpf";
 
 describe("Setores", () => {
   it("tem os 16 setores", () => {

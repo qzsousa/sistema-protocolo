@@ -1,0 +1,115 @@
+/* Protocolo LT3 · versão web. Complementa styles.css (herdado do app .exe).
+   Elementos com a classe .m são animados pelo motion: a animação CSS antiga sai. */
+
+.modal-backdrop.m, .modal.m, .toast.m, .item-li.m, .qr-img img { animation: none; }
+
+/* ---------- barra lateral: destaque que desliza entre os itens ---------- */
+.nav-btn { isolation: isolate; }
+.nav-btn.on { background: transparent; }
+.nav-btn.on::before { content: none; }
+.nav-pill { position: absolute; inset: 0; z-index: -1; border-radius: 10px; background: rgba(255, 255, 255, .10); }
+.nav-pill::before { content: ""; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 3px; border-radius: 999px; background: var(--sun); }
+.sidebar nav { gap: 4px; }
+
+/* ---------- QR: confirmação animada ---------- */
+.qr-panel.done .qr-img { overflow: visible; }
+.qr-ok { position: relative; }
+.check-m { width: 96px; height: 96px; position: relative; z-index: 1; }
+.qr-panel.big .check-m { width: 140px; height: 140px; }
+.check-m circle { fill: none; stroke: var(--ok); stroke-width: 3; stroke-linecap: round; }
+.check-m path { fill: none; stroke: var(--ok); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.explosao { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.explosao i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 3px; }
+
+/* ---------- detalhe / anexo ---------- */
+.pdf-previa { width: 100%; height: 380px; border: none; border-radius: 10px; background: #fff; }
+.sig-view .skeleton-item { margin: 0; height: 120px; }
+.sig-view a.btn { display: inline-flex; }
+
+/* ---------- administração ---------- */
+.admin { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.admin .list-card { max-height: none; }
+.admin .list { list-style: none; margin: 12px 0 0; padding: 0; gap: 6px; overflow: visible; }
+.admin > .card > .muted { margin: 4px 0 8px; font-size: 13px; }
+.convite { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; margin-top: 8px; }
+.convite .field { margin-bottom: 0; }
+.convite .field > span, .auth-form .field > span { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+@media (max-width: 900px) { .convite { grid-template-columns: 1fr; } }
+.item.estatico { cursor: default; }
+.item.estatico:hover { background: var(--surface); box-shadow: none; border-color: var(--line); }
+.item.estatico .avatar .ico { margin-top: -2px; }
+.item-side .confirma-inline { display: inline-flex; gap: 6px; }
+.admin .item-side { flex-direction: row; align-items: center; gap: 12px; }
+.admin .list-card { min-height: 0; }
+.admin .item.estatico { padding-block: 10px; }
+.setor-tag.papel-admin { background: var(--warn-soft); color: var(--warn); }
+.setor-tag.papel-leitura { background: var(--surface-3); color: var(--ink-2); }
+
+/* ---------- login ---------- */
+.auth-fundo { position: relative; min-height: 100%; display: grid; place-items: center; padding: 24px; overflow: hidden; background: var(--band); }
+.auth-aurora { position: absolute; inset: 0; pointer-events: none; }
+.auth-aurora i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(80px); opacity: .45; mix-blend-mode: screen; animation: aurora 18s ease-in-out infinite alternate; }
+.auth-aurora i:nth-child(1) { background: #16407f; left: -20vmax; top: -25vmax; }
+.auth-aurora i:nth-child(2) { background: #f5a524; right: -28vmax; bottom: -32vmax; opacity: .22; animation-delay: -6s; }
+.auth-aurora i:nth-child(3) { background: #2d6cc4; right: -10vmax; top: -30vmax; opacity: .3; animation-delay: -12s; }
+@keyframes aurora { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
+.auth-cartao {
+  position: relative; width: min(420px, 100%); background: var(--surface); border-radius: 20px; padding: 32px 28px 28px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .35); border-top: 4px solid var(--sun); text-align: center;
+}
+.auth-cartao h1 { margin: 14px 0 4px; font-size: 24px; }
+.auth-cartao > .muted, .auth-form > .muted { margin: 0 0 20px; }
+.auth-form { text-align: left; display: flex; flex-direction: column; }
+.auth-form h1 { text-align: center; }
+.auth-form > .muted { text-align: center; }
+.auth-form .field { margin-bottom: 14px; }
+.auth-form .link { align-self: center; margin-top: 14px; }
+.ok-msg { color: var(--ok); font-size: 13px; font-weight: 700; margin: 0 0 12px; }
+.spinner.grande { width: 34px; height: 34px; border-width: 3px; color: #fff; }
+.demo-papeis { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.demo-papel {
+  text-align: left; width: 100%; font: inherit; color: inherit;
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--surface); transition: border-color .15s, background .15s;
+}
+.demo-papel:hover { border-color: var(--accent); background: var(--accent-soft); }
+.demo-papel strong { display: block; font-size: 16px; }
+.demo-papel small { color: var(--muted); font-size: 13px; }
+.demo-papel-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--band); color: var(--on-band); flex-shrink: 0; }
+
+/* ---------- impressão (ficha e relatório) ---------- */
+#impressao { display: none; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  #root { display: none !important; }
+  #impressao { display: block; }
+}
+.ficha, .relatorio { font-family: "Segoe UI", Arial, sans-serif; color: #111; }
+.ficha-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px solid #111; margin-bottom: 20px; }
+.ficha-head img { height: 60px; }
+.ficha h1 { text-align: center; margin: 0 0 2px; font-size: 22px; letter-spacing: .02em; }
+.ficha-sub { text-align: center; color: #555; font-size: 12px; margin-bottom: 24px; }
+.ficha-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin-bottom: 18px; }
+.ficha-campo { border-bottom: 1px solid #999; padding: 6px 0; }
+.ficha-campo.full { grid-column: 1 / -1; }
+.ficha .rot { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #555; }
+.ficha .val { font-size: 15px; margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
+.ficha-setor { display: inline-block; font-weight: 700; border: 1.5px solid #111; border-radius: 4px; padding: 1px 8px; }
+.ficha-sig { margin-top: 20px; border: 1px solid #999; border-radius: 8px; padding: 14px; }
+.ficha-sig-area { height: 150px; display: flex; align-items: flex-end; justify-content: center; }
+.ficha-sig-area img { max-width: 70%; max-height: 140px; object-fit: contain; display: block; }
+.ficha-sigline { margin: 4px auto 0; border-top: 1px solid #111; width: 60%; padding-top: 4px; font-size: 11px; color: #555; text-align: center; }
+.ficha-pe { margin-top: 24px; font-size: 10px; color: #888; text-align: right; }
+.relatorio h1 { text-align: center; font-size: 18px; margin: 0; }
+.relatorio-sub { text-align: center; font-size: 10px; color: #666; margin: 2px 0 14px; }
+.relatorio-item { border: 1px solid #d6dbe3; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; break-inside: avoid; }
+.relatorio-topo { display: flex; justify-content: space-between; gap: 12px; }
+.relatorio-topo strong { font-size: 12px; }
+.relatorio-topo span { font-size: 8px; font-weight: 700; color: #92400e; }
+.relatorio-topo span.concluido { color: #166534; }
+.relatorio-meta { font-size: 9px; color: #444; margin-top: 3px; }
+.relatorio-item img { display: block; max-width: 180px; max-height: 56px; margin-top: 6px; }
+
+/* A janela recebe o foco ao abrir (teclado); sem contorno na caixa inteira. */
+.modal:focus { outline: none; }
